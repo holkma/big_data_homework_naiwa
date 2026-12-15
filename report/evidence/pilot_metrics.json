@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-12",
+  "labels": {
+    "eastmoney_guba_title": {
+      "train": [
+        8516,
+        2
+      ],
+      "test": [
+        2130,
+        2
+      ]
+    },
+    "guba_eastmoney": {
+      "train": [
+        7087,
+        2
+      ],
+      "test": [
+        1772,
+        2
+      ]
+    }
+  },
+  "posts": {
+    "shape": [
+      169,
+      8
+    ],
+    "page_rows": {
+      "1": 89,
+      "2": 80
+    },
+    "title_missing_rate": 0.0,
+    "timestamp_missing_rate": 0.0,
+    "author_hash_missing_rate": 0.029585798816568046
+  },
+  "tencent_quotes": [
+    21,
+    7
+  ],
+  "calendar": {
+    "shape": [
+      8797,
+      1
+    ],
+    "last_date": "2026-12-31"
+  },
+  "d5": {
+    "pilot-600519": {
+      "saved_rows": 168,
+      "raw_posts_assigned_to_window": 12,
+      "trading_days": 21,
+      "covered_trading_days": 6,
+      "trading_day_coverage": 0.2857142857142857,
+      "stock_days": 21,
+      "missing_stock_days": 15,
+      "is_missing_rate": 0.7142857142857143
+    },
+    "history-probe-600519": {
+      "saved_rows": 407,
+      "raw_posts_assigned_to_window": 203,
+      "trading_days": 124,
+      "covered_trading_days": 7,
+      "trading_day_coverage": 0.056451612903225805,
+      "stock_days": 124,
+      "missing_stock_days": 117,
+      "is_missing_rate": 0.9435483870967742
+    }
+  }
+}

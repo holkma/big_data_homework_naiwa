@@ -1,0 +1,5 @@
+.deps/
+.ak-compat/
+.venv/
+__pycache__/
+data/

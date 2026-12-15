@@ -1,0 +1,7 @@
+akshare==1.20.77
+joblib==1.5.3
+numpy>=2,<3
+pandas==3.1.2
+pyarrow==26.0.1
+requests==2.34.2
+tzdata==2026.6
