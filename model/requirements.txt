@@ -1,0 +1,12 @@
+# 运行环境（建议 Python 3.10+，3.12 也可）
+pandas>=2.0
+numpy>=1.24
+requests>=2.31
+lxml>=4.9
+scikit-learn>=1.3
+jieba>=0.42
+matplotlib>=3.7
+joblib>=1.3
+akshare>=1.12
+datasets>=2.16          # 下载 HuggingFace 公开标注集；下不动就手动下载后放 data/raw/
+pytest>=7.4             # 只跑单测时才需要
