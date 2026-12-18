@@ -97,7 +97,7 @@ SOURCE_ANN = "announce"         # 巨潮公告（事件，日频，8 个月）
 SOURCES = {
     SOURCE_ANN: {
         "name": "巨潮资讯-公司公告",
-        "url": "http://www.cninfo.com.cn/new/hisAnnouncement/query",
+        "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
         "method": "POST",
         "depth": "约 8 个月",
         "role": "事件研究主数据；用事件规则而非情感模型",

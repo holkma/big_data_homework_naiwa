@@ -1,5 +1,6 @@
 .hf/
 .venv/
 .pytest_cache/
+/models/*.joblib
 *.log
 __pycache__/
