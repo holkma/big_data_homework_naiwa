@@ -135,8 +135,12 @@ def parse_page(body: bytes, symbol: str, page: int) -> pd.DataFrame:
             continue
         href = a.get("href", "")
         parent = a.getparent()
-        ptxt = " ".join(parent.text_content().split()) if parent is not None else ""
-        m = DATE_TIME_RE.search(ptxt)
+        # Several links can share a list parent; the timestamp precedes each link.
+        previous = a.getprevious()
+        prefix = parent.text if previous is None else previous.tail
+        m = DATE_TIME_RE.search(prefix or "")
+        if not m and len(parent.xpath(".//a")) == 1:
+            m = DATE_TIME_RE.search(" ".join(parent.text_content().split()))
         if not m:
             continue
 
@@ -193,6 +197,7 @@ def crawl_symbol(symbol: str, max_pages: int, con) -> pd.DataFrame:
             continue
 
         df = parse_page(body, symbol, page)
+        newer_page = not df.empty and df["ts"].min() >= win_end
         if not df.empty:
             df = df[(df["ts"] >= win_start) & (df["ts"] < win_end)]
 
@@ -201,6 +206,9 @@ def crawl_symbol(symbol: str, max_pages: int, con) -> pd.DataFrame:
         shown = "-" if df.empty else str(df["ts"].min().date())
         print(f"  [{symbol}] p{page}: {len(df)} 条，最早 {shown}")
 
+        if newer_page:
+            time.sleep(random.uniform(*REQUEST_INTERVAL))
+            continue
         if df.empty:
             print(f"  [{symbol}] 第 {page} 页无窗口内数据，停止")
             break

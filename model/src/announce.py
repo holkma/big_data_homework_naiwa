@@ -41,9 +41,9 @@ from config import (
     UA,
 )
 
-BASE_URL = "http://www.cninfo.com.cn/new/hisAnnouncement/query"
-STATIC_PREFIX = "http://static.cninfo.com.cn/"
-REFERER = "http://www.cninfo.com.cn/new/commonUrl?url=disclosure/list/notice"
+BASE_URL = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
+STATIC_PREFIX = "https://static.cninfo.com.cn/"
+REFERER = "https://www.cninfo.com.cn/new/commonUrl?url=disclosure/list/notice"
 DB = DATA_RAW / "checkpoint_ann.db"
 OUT = DATA_RAW / "announcements_raw.parquet"
 OUT_EVENTS = DATA_RAW / "announcements_events.parquet"

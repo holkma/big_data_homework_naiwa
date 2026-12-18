@@ -1,0 +1,239 @@
+{
+  "scope": "Independent 600519 source verification, distinct from the published team batch.",
+  "announcements_raw": {
+    "rows": 30,
+    "symbols": 1,
+    "first_date": "2026-04-17",
+    "last_date": "2026-12-12",
+    "duplicate_keys": 0,
+    "missing": {
+      "source": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "symbol": {
+        "dtype": "string",
+        "count": 0,
+        "rate": 0.0
+      },
+      "ts": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "title_raw": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "author_hash": {
+        "dtype": "float64",
+        "count": 30,
+        "rate": 1.0
+      },
+      "read_cnt": {
+        "dtype": "int64",
+        "count": 30,
+        "rate": 1.0
+      },
+      "comment_cnt": {
+        "dtype": "int64",
+        "count": 30,
+        "rate": 1.0
+      },
+      "page": {
+        "dtype": "int64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "crawl_ts": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "ann_id": {
+        "dtype": "string",
+        "count": 0,
+        "rate": 0.0
+      },
+      "ann_type": {
+        "dtype": "float64",
+        "count": 30,
+        "rate": 1.0
+      },
+      "sec_name": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "url": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      }
+    }
+  },
+  "news_raw": {
+    "rows": 39,
+    "symbols": 1,
+    "first_date": "2026-12-10",
+    "last_date": "2026-12-11",
+    "duplicate_keys": 0,
+    "missing": {
+      "source": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "symbol": {
+        "dtype": "string",
+        "count": 0,
+        "rate": 0.0
+      },
+      "ts": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "title_raw": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "author_hash": {
+        "dtype": "float64",
+        "count": 39,
+        "rate": 1.0
+      },
+      "read_cnt": {
+        "dtype": "int64",
+        "count": 39,
+        "rate": 1.0
+      },
+      "comment_cnt": {
+        "dtype": "int64",
+        "count": 39,
+        "rate": 1.0
+      },
+      "page": {
+        "dtype": "int64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "crawl_ts": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "url": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "ts_guess": {
+        "dtype": "bool",
+        "count": 0,
+        "rate": 0.0
+      }
+    },
+    "guessed_timestamps": 0
+  },
+  "bars": {
+    "rows": 124,
+    "symbols": 1,
+    "first_date": "2026-06-12",
+    "last_date": "2026-12-11",
+    "duplicate_keys": 0,
+    "missing": {
+      "symbol": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "trade_date": {
+        "dtype": "datetime64[us]",
+        "count": 0,
+        "rate": 0.0
+      },
+      "open": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "high": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "low": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "close": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "volume": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "amount": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "turnover": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      },
+      "pct_chg": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      }
+    }
+  },
+  "comment_panel": {
+    "rows": 44,
+    "symbols": 1,
+    "first_date": "2026-10-13",
+    "last_date": "2026-12-11",
+    "duplicate_keys": 0,
+    "missing": {
+      "symbol": {
+        "dtype": "str",
+        "count": 0,
+        "rate": 0.0
+      },
+      "trade_date": {
+        "dtype": "datetime64[us]",
+        "count": 0,
+        "rate": 0.0
+      },
+      "score_cm": {
+        "dtype": "float64",
+        "count": 14,
+        "rate": 0.3181818181818182
+      },
+      "attention": {
+        "dtype": "float64",
+        "count": 14,
+        "rate": 0.3181818181818182
+      },
+      "inst_part": {
+        "dtype": "float64",
+        "count": 0,
+        "rate": 0.0
+      }
+    }
+  },
+  "sina_page6_distinct_timestamps": {
+    "before": 1,
+    "after": 35
+  }
+}
