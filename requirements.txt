@@ -1,5 +1,7 @@
 akshare==1.20.77
+jieba==0.42.1
 joblib==1.5.3
+matplotlib==3.11.2
 numpy>=2,<3
 pandas==3.1.2
 pyarrow==26.0.1
