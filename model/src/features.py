@@ -221,6 +221,13 @@ def aggregate_announcements(ann: pd.DataFrame, trade_dates) -> pd.DataFrame:
     if ann is None or ann.empty:
         return pd.DataFrame()
 
+    # 先核对公司名：巨潮 searchkey 是模糊搜索，会混入别家公司的公告（实测约 18%）
+    from src.announce import filter_matched
+
+    ann = filter_matched(ann)
+    if ann is None or ann.empty:
+        return pd.DataFrame()
+
     if "event_dir" not in ann.columns:
         # 没跑过 --tag 也能用：就地打标
         try:

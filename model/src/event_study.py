@@ -138,6 +138,10 @@ def summarize(df: pd.DataFrame, by: str, col: str) -> pd.DataFrame:
 
 
 def run(ann, bars, horizon=1, same_day=False):
+    # 先核对公司名：searchkey 模糊匹配会混入别家公司的公告（实测约 18%）
+    from src.announce import filter_matched
+
+    ann = filter_matched(ann)
     ev = build_event_sample(ann, bars, same_day=same_day)
     col = f"ex_{horizon}"
     ev = ev.dropna(subset=[col])

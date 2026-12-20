@@ -1,0 +1,79 @@
+{
+  "announcements_raw": {
+    "rows": 0,
+    "symbols": 0,
+    "first_date": null,
+    "last_date": null,
+    "duplicate_keys": 0,
+    "missing": {
+      "source": NaN,
+      "symbol": NaN,
+      "ts": NaN,
+      "title_raw": NaN,
+      "author_hash": NaN,
+      "read_cnt": NaN,
+      "comment_cnt": NaN,
+      "page": NaN,
+      "crawl_ts": NaN,
+      "ann_id": NaN,
+      "ann_type": NaN,
+      "sec_name": NaN,
+      "url": NaN
+    }
+  },
+  "news_raw": {
+    "rows": 853,
+    "symbols": 1,
+    "first_date": "2026-11-19",
+    "last_date": "2026-12-09",
+    "duplicate_keys": 0,
+    "missing": {
+      "source": 0.0,
+      "symbol": 0.0,
+      "ts": 0.0,
+      "title_raw": 0.0,
+      "author_hash": 0.0,
+      "read_cnt": 1.0,
+      "comment_cnt": 1.0,
+      "page": 0.0,
+      "crawl_ts": 0.0,
+      "url": 0.0,
+      "ts_guess": 0.0
+    }
+  },
+  "bars": {
+    "rows": 172,
+    "symbols": 1,
+    "first_date": "2026-04-01",
+    "last_date": "2026-12-11",
+    "duplicate_keys": 0,
+    "missing": {
+      "symbol": 0.0,
+      "trade_date": 0.0,
+      "open": 0.0,
+      "high": 0.0,
+      "low": 0.0,
+      "close": 0.0,
+      "volume": 0.0,
+      "amount": 0.0,
+      "turnover": 0.0,
+      "amp_pct": 1.0,
+      "pct_chg": 1.0,
+      "bar_src": 0.0
+    }
+  },
+  "comment_panel": {
+    "rows": 44,
+    "symbols": 1,
+    "first_date": "2026-10-13",
+    "last_date": "2026-12-11",
+    "duplicate_keys": 0,
+    "missing": {
+      "trade_date": 0.0,
+      "inst_part": 0.0,
+      "symbol": 0.0
+    }
+  },
+  "sina_page6_distinct_timestamps": 1,
+  "note": "单股 600519 试读汇总，取自 model/data 的真实导出；sina_page6_distinct_timestamps = news_raw 中该股第 6 页的不同发布时间数"
+}

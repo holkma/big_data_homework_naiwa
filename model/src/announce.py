@@ -239,6 +239,41 @@ def merge_save(new: pd.DataFrame):
     print(span.head(10).to_string())
 
 
+# ---------------------------------------------------------------- 公司名核对（防 searchkey 模糊匹配混入别家公告）
+# 巨潮 searchkey 是模糊搜索：查 "000001" 会返回海光信息、浩瀚深度等别家公司的公告。
+# 用返回的 sec_name 与股票池名称核对，只保留本公司的公告。
+NAME_ALIASES = {
+    "豪威集团": "韦尔股份",      # 603501 已更名（公告标题里同时出现“韦尔转债/豪威集成电路”）
+}
+
+
+def _norm_name(s) -> str:
+    import re
+    import unicodedata
+
+    s = unicodedata.normalize("NFKC", str(s or ""))
+    return re.sub(r"\s+", "", s)
+
+
+def filter_matched(ann: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
+    """只保留 sec_name 与 STOCK_POOL[symbol] 匹配的公告。
+
+    NFKC 解决 京东方Ａ→京东方A；去空白解决 五 粮 液→五粮液；
+    NAME_ALIASES 处理更名。其他对不上的一律剔除（它们属于别的公司）。
+    """
+    if ann is None or ann.empty or "sec_name" not in ann.columns:
+        return ann
+    a = ann.copy()
+    a["symbol"] = a["symbol"].astype(str).str.strip().str.zfill(6)
+    want = a["symbol"].map(STOCK_POOL).map(_norm_name)
+    got = a["sec_name"].map(_norm_name).replace(NAME_ALIASES)
+    keep = got.eq(want)
+    if verbose:
+        print(f"公告公司名核对：{len(a):,} 条中匹配 {int(keep.sum()):,} 条，"
+              f"剔除错配 {int((~keep).sum()):,} 条（{1 - keep.mean():.1%}）")
+    return a[keep].reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- 事件标签
 def tag_events(df: pd.DataFrame) -> pd.DataFrame:
     """公告是模板化文书，用事件词典判方向，比情感模型可靠、可解释。"""
