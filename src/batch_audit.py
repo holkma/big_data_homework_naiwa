@@ -100,6 +100,8 @@ def profile_export(frame: pd.DataFrame, table: str) -> dict:
             m = s.isna() | (s == -1)
         else:
             m = s.isna()
-        missing[col] = round(float(m.mean()), 4)
+        # 注意：值是 dict 而不是标量。notebook 里用 pd.DataFrame(summary["missing"]).T，
+        # pandas 3.1 不接受「全标量」的 dict。
+        missing[col] = {"missing_rate": round(float(m.mean()), 4)}
     out["missing"] = missing
     return out

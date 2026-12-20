@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """情绪分类器：单条帖子标题 → 负 / 中 / 正。
 
-用法（在 model/ 目录下）：
+用法（在 code/ 目录下）：
     python -m src.emotion_model                    # 训练 + 评估 + 存模型
     python -m src.emotion_model --save-only        # 只训练存模型，不打图
 
@@ -310,4 +310,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # 关键：用包名再导入一次再跑。
+    # 直接在这里跑时 cut.__module__ 是 "__main__"，pickle 会把分词函数记成
+    # __main__.cut —— 换个入口（如 src.handoff）joblib.load 就报 Can't get attribute 'cut'。
+    # 通过 src.emotion_model 这个模块对象执行，pickle 记录的就是 src.emotion_model.cut。
+    import src.emotion_model as _pkg
+
+    _pkg.main()
