@@ -78,7 +78,10 @@ def run(df: pd.DataFrame, long_only: bool = False) -> pd.DataFrame:
             "gross": ret, "cost": cost, "net": ret - cost,
         })
 
-    out = pd.DataFrame(rows).sort_values("trade_date").reset_index(drop=True)
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    out = out.sort_values("trade_date").reset_index(drop=True)
     out["nav"] = (1 + out["net"]).cumprod()
     out["nav_bh"] = (1 + df.groupby("trade_date", observed=True)["ret_1_fwd"].mean()
                      .reindex(out["trade_date"]).values).cumprod()

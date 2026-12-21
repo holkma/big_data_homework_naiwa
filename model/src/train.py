@@ -13,13 +13,15 @@
 
 三个必须守住的规矩：
 1. 时间切分：前 70% 训练 / 15% 验证 / 最后 15% 测试，测试集只碰一次。
-2. 交叉验证用 TimeSeriesSplit(gap=CV_GAP)，gap 覆盖 t+5 标签窗口，禁止 shuffle。
+2. 交叉验证按完整交易日切分，剔除收盘价标签跨入验证或测试段的训练样本。
 3. 必须报「多数类基线」，否则准确率没有意义。
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+from pathlib import Path
 import warnings
 
 import joblib
@@ -32,7 +34,7 @@ from sklearn.model_selection import TimeSeriesSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from config import CV_GAP, CV_SPLITS, DATA_PROC, FIGURES, MODELS, SEED
+from config import CV_SPLITS, DATA_PROC, FIGURES, MODELS, SEED
 from src import evaluate as ev
 
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -43,17 +45,19 @@ ANN_COLS = ["ann_net", "ann_cnt"]          # 公告事件情绪（8 个月，长
 PRICE_COLS = ["ret_5", "ret_20", "turnover", "amp", "vol_ratio"]
 
 
-def load_panel() -> pd.DataFrame:
-    if not PANEL.exists():
+def load_panel(path=PANEL) -> pd.DataFrame:
+    if not path.exists():
         raise SystemExit("缺 panel.parquet，先跑 python -m src.features")
-    df = pd.read_parquet(PANEL) if PANEL.suffix == ".parquet" else pd.read_csv(PANEL)
+    df = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
     df["trade_date"] = pd.to_datetime(df["trade_date"])
     df["symbol"] = df["symbol"].astype(str).str.zfill(6)
-    df = df.dropna(subset=["y_next"]).sort_values(["trade_date", "symbol"]).reset_index(drop=True)
-    return df
+    df = df.sort_values(["trade_date", "symbol"]).reset_index(drop=True)
+    # 标签用该股票下一条有效行情。必须在筛选新闻覆盖或删除样本之前记录日期。
+    df["label_end"] = df.groupby("symbol", sort=False)["trade_date"].shift(-1)
+    return df.dropna(subset=["y_next", "label_end"])
 
 
-def feature_cols(df: pd.DataFrame) -> list[str]:
+def feature_cols(df: pd.DataFrame, *, verbose: bool = True) -> list[str]:
     """只保留「非空样本足够多」的特征。
 
     腾讯源没有换手率、千股千评只有近两个月——这些列会整列 NaN，
@@ -66,7 +70,7 @@ def feature_cols(df: pd.DataFrame) -> list[str]:
         s = pd.to_numeric(df[c], errors="coerce").replace([np.inf, -np.inf], np.nan)
         if s.notna().sum() >= max(30, int(0.1 * len(df))):
             keep.append(c)
-        else:
+        elif verbose:
             print(f"  [drop] 特征 {c} 非空样本仅 {s.notna().sum()}，剔除")
     return keep
 
@@ -120,7 +124,7 @@ def resolve_cols(kind: str, cols_all: list[str], df: pd.DataFrame) -> list[str]:
     _, cols = make_model(kind)
     if cols is None:
         return cols_all
-    return [c for c in cols if c in df.columns]
+    return [c for c in cols if c in cols_all and c in df.columns]
 
 
 def fit_one(kind, train_df, test_df, cols_all):
@@ -139,29 +143,30 @@ def fit_one(kind, train_df, test_df, cols_all):
     return model, cols, pred, proba
 
 
+def date_cv_splits(df: pd.DataFrame):
+    days = pd.DatetimeIndex(df["trade_date"].unique()).sort_values()
+    if len(days) < 3:
+        return
+    splits = min(CV_SPLITS, max(2, len(days) // 5))
+    for train_days, valid_days in TimeSeriesSplit(n_splits=splits).split(days):
+        start = days[valid_days[0]]
+        tr = df["trade_date"].isin(days[train_days]) & df["label_end"].lt(start)
+        va = df["trade_date"].isin(days[valid_days])
+        if tr.any():
+            yield df.loc[tr], df.loc[va]
+
+
 def cv_score(kind, df, cols_all):
-    """时序交叉验证：只在训练+验证段内部做，不碰测试集。
-
-    折数与 gap 按可用交易日数自适应——情绪窗口只有 4 周时，
-    固定 5 折 + gap=5 会把训练集吃到没有样本。
-    """
-    cols = resolve_cols(kind, cols_all, df)
-    X = df[["trade_date"]] if kind == "M0_dummy" else prep_X(df, cols)
-    y = df["y_next"].astype(int).values
-
-    n_dates = df["trade_date"].nunique()
-    splits = int(min(CV_SPLITS, max(2, n_dates // 5)))
-    gap = int(min(CV_GAP, max(1, n_dates // 10)))
-    if splits < 2:
-        return float("nan"), float("nan"), []
-
-    tscv = TimeSeriesSplit(n_splits=splits, gap=gap)
+    """只用每折训练日期确定特征，并剔除跨边界的标签。"""
     scores = []
-    for tr, va in tscv.split(X):
-        model, _ = make_model(kind)
-        model.fit(X.iloc[tr], y[tr])
-        p = model.predict(X.iloc[va])
-        scores.append(ev.metrics_dict(y[va], p)["macro_f1"])
+    for tr, va in date_cv_splits(df):
+        fold_features = [c for c in feature_cols(tr, verbose=False) if c in cols_all]
+        if kind != "M0_dummy" and (tr["y_next"].nunique() < 2 or not resolve_cols(kind, fold_features, tr)):
+            continue
+        _, _, predictions, _ = fit_one(kind, tr, va, fold_features)
+        scores.append(ev.metrics_dict(va["y_next"].astype(int), predictions)["macro_f1"])
+    if not scores:
+        return float("nan"), float("nan"), []
     return float(np.mean(scores)), float(np.std(scores)), scores
 
 
@@ -170,9 +175,11 @@ def main():
     ap.add_argument("--fast", action="store_true", help="跳过 LightGBM")
     ap.add_argument("--sent-window", action="store_true",
                     help="只在有新闻情绪的行上评估（约 4 周），检验情绪的增量")
+    ap.add_argument("--panel", type=Path, default=PANEL, help="要评估的完整面板")
+    ap.add_argument("--output-dir", type=Path, help="另存本次指标、预测、模型和图表")
     args = ap.parse_args()
 
-    df = load_panel()
+    df = load_panel(args.panel)
     if args.sent_window:
         before = len(df)
         df = df[df["sent_mean"].notna()].copy()
@@ -180,18 +187,22 @@ def main():
               f"{df['trade_date'].nunique()} 个交易日")
         if len(df) < 100:
             raise SystemExit("情绪窗口样本太少（<100），先确认新闻是否抓全")
-    cols_all = feature_cols(df)
+    dates = np.array(sorted(df["trade_date"].unique()))
+    n = len(dates)
+    i_tr, i_va = int(n * 0.70), int(n * 0.85)
+    if not (0 < i_tr < i_va < n):
+        raise SystemExit("可用交易日不足，无法划分训练、验证和测试集")
+    tr = df[df["trade_date"].isin(dates[:i_tr]) & df["label_end"].lt(dates[i_tr])]
+    va = df[df["trade_date"].isin(dates[i_tr:i_va]) & df["label_end"].lt(dates[i_va])]
+    te = df[df["trade_date"].isin(dates[i_va:])]
+    if tr.empty or va.empty or te.empty or tr["y_next"].nunique() < 2:
+        raise SystemExit("剔除跨期标签后，样本量或训练类别不足")
+    cols_all = feature_cols(tr)
     print(f"面板 {len(df):,} 行 × {len(cols_all)} 个可用特征，"
           f"{df['symbol'].nunique()} 只，{df['trade_date'].min().date()} ~ {df['trade_date'].max().date()}")
     print(f"可用特征：{cols_all}")
     print(f"标签分布：{df['y_next'].value_counts().sort_index().to_dict()}")
 
-    dates = np.array(sorted(df["trade_date"].unique()))
-    n = len(dates)
-    i_tr, i_va = int(n * 0.70), int(n * 0.85)
-    tr = df[df["trade_date"].isin(dates[:i_tr])]
-    va = df[df["trade_date"].isin(dates[i_tr:i_va])]
-    te = df[df["trade_date"].isin(dates[i_va:])]
     print(f"时间切分：训练 {len(tr)} / 验证 {len(va)} / 测试 {len(te)}"
           f"（测试集 {dates[i_va]} ~ {dates[-1]}）")
 
@@ -200,6 +211,18 @@ def main():
         kinds.append("M4_lgbm")
 
     rows, preds = [], {}
+    cv_data = df[df["trade_date"].lt(dates[i_va]) & df["label_end"].lt(dates[i_va])]
+    data_dir = args.output_dir or DATA_PROC
+    figures = args.output_dir / "figures" if args.output_dir else FIGURES
+    models = args.output_dir / "models" if args.output_dir else MODELS
+    for directory in (data_dir, figures, models):
+        directory.mkdir(parents=True, exist_ok=True)
+    split_summary = {
+        name: {"rows": len(part), "days": int(part["trade_date"].nunique()),
+               "start": str(part["trade_date"].min().date()), "end": str(part["trade_date"].max().date())}
+        for name, part in (("train", tr), ("validation", va), ("test", te))
+    }
+    (data_dir / "split_summary.json").write_text(json.dumps(split_summary, indent=2) + "\n", encoding="utf-8")
     for kind in kinds:
         print(f"\n{'='*60}\n{kind}\n{'='*60}")
 
@@ -208,13 +231,13 @@ def main():
             print(f"  [skip] {kind} 没有可用特征（可能是数据还没抓全），跳过")
             continue
 
-        mean_f1, std_f1, _ = cv_score(kind, pd.concat([tr, va]), cols_all)
-        print(f"  时序CV 宏F1 = {mean_f1:.3f} ± {std_f1:.3f}（{CV_SPLITS} 折，gap={CV_GAP}）")
+        mean_f1, std_f1, scores = cv_score(kind, cv_data, SENT_COLS + ANN_COLS + PRICE_COLS)
+        print(f"  时序CV 宏F1 = {mean_f1:.3f} ± {std_f1:.3f}（{len(scores)} 个有效折）")
 
         model, cols, pred, proba = fit_one(kind, tr, te, cols_all)
         m = ev.print_report(f"{kind} · 测试集", te["y_next"].astype(int), pred, proba)
         m.update({"model": kind, "cv_macro_f1_mean": round(mean_f1, 4),
-                  "cv_macro_f1_std": round(std_f1, 4), "n_features": len(cols)})
+                  "cv_macro_f1_std": round(std_f1, 4), "cv_folds": len(scores), "n_features": len(cols)})
         rows.append(m)
 
         if proba is not None and proba.shape[1] == 3:
@@ -223,15 +246,15 @@ def main():
             preds[kind]["p_flat"] = proba[:, 1]
             preds[kind]["p_up"] = proba[:, 2]
             try:
-                ev.group_returns(te, proba[:, 2], FIGURES / f"fig_5_4_group_{kind}.png")
+                ev.group_returns(te, proba[:, 2], figures / f"fig_5_4_group_{kind}.png")
             except Exception as e:               # noqa: BLE001
                 print(f"  [warn] 分组收益图失败：{e}")
 
         ev.plot_confusion(ev.confusion(te["y_next"].astype(int), pred),
-                          FIGURES / f"fig_5_4_confusion_{kind}.png", title=kind)
-        joblib.dump(model, MODELS / f"model_{kind}.joblib")
+                          figures / f"fig_5_4_confusion_{kind}.png", title=kind)
+        joblib.dump(model, models / f"model_{kind}.joblib")
 
-    table = ev.save_metrics(rows, DATA_PROC / "metrics.csv")
+    table = ev.save_metrics(rows, data_dir / "metrics.csv")
     print("\n" + "=" * 60)
     print(table[["model", "macro_f1", "balanced_acc", "accuracy",
                  "cv_macro_f1_mean", "cv_macro_f1_std"]].to_string(index=False))
@@ -241,7 +264,7 @@ def main():
 
     if preds:
         allp = pd.concat([v.assign(model=k) for k, v in preds.items()], ignore_index=True)
-        out = DATA_PROC / "test_pred.parquet"
+        out = data_dir / "test_pred.parquet"
         try:
             allp.to_parquet(out, index=False)
         except Exception:                        # noqa: BLE001

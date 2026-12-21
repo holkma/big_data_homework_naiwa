@@ -1,0 +1,66 @@
+{
+  "verified_news": 11670,
+  "panel_rows": 10320,
+  "news_stock_days": 701,
+  "eligible_stock_days": 697,
+  "eligible_trading_days": 19,
+  "eligible_symbols": 53,
+  "window_stock_days": 1200,
+  "window_trading_days": 20,
+  "window_covered_days": 20,
+  "window_labeled_stock_days": 1140,
+  "recovery": {
+    "batch_rows": 14554,
+    "verified_rows": 11670,
+    "unverified_rows": 2884,
+    "changed_timestamps": 11201,
+    "ambiguous_observed_keys": 0,
+    "symbols": 53
+  },
+  "sent_window_splits": {
+    "train": {
+      "rows": 527,
+      "days": 12,
+      "start": "2026-11-16",
+      "end": "2026-12-01"
+    },
+    "validation": {
+      "rows": 64,
+      "days": 2,
+      "start": "2026-12-03",
+      "end": "2026-12-04"
+    },
+    "test": {
+      "rows": 43,
+      "days": 3,
+      "start": "2026-12-08",
+      "end": "2026-12-10"
+    }
+  },
+  "full_window_splits": {
+    "train": {
+      "rows": 7080,
+      "days": 118,
+      "start": "2026-04-01",
+      "end": "2026-09-18"
+    },
+    "validation": {
+      "rows": 1500,
+      "days": 25,
+      "start": "2026-09-22",
+      "end": "2026-11-03"
+    },
+    "test": {
+      "rows": 1560,
+      "days": 26,
+      "start": "2026-11-05",
+      "end": "2026-12-10"
+    }
+  },
+  "backtest": {
+    "model": "M3_all_lr",
+    "test_days": 3,
+    "trade_days": 2,
+    "cumulative_net_return": -0.009919358525413369
+  }
+}
