@@ -1,4 +1,4 @@
-"""Daily sentiment aggregation (owner: 马泽文 / C).
+"""Daily sentiment aggregation (owner: 马同学 / C).
 
 Contract output `data/processed/daily_sentiment.parquet` (5):
 symbol, trade_date, n_posts, sent_mean, sent_wmean, sent_std,
@@ -11,7 +11,7 @@ Hard rules from the role card:
 - posts_chg5 / sent_ma5 use the previous 5 *trading* days from the calendar grid;
 - one row per (symbol, trade_date), dates only from the trading calendar;
 - keyword pseudo labels are provided only to smoke-test the pipeline before
-  D9; formal aggregation reads 卢嘉伟's posts_scored.parquet.
+  D9; formal aggregation reads 卢同学's posts_scored.parquet.
 """
 
 from __future__ import annotations
@@ -79,7 +79,7 @@ def _entropy_from_counts(c0: pd.Series, c1: pd.Series, c2: pd.Series) -> pd.Seri
 def pseudo_score_posts(posts: pd.DataFrame) -> pd.DataFrame:
     """Rule-based pseudo sentiment labels to smoke-test the pipeline.
 
-    Formal scores must come from 卢嘉伟's posts_scored.parquet.
+    Formal scores must come from 卢同学's posts_scored.parquet.
     """
     required = {"post_id", "symbol", "trade_date", "title"}
     missing = required.difference(posts.columns)
@@ -277,7 +277,7 @@ def aggregate_file(
 
 
 def _main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Aggregate posts to daily sentiment (马泽文/C).")
+    parser = argparse.ArgumentParser(description="Aggregate posts to daily sentiment (马同学/C).")
     parser.add_argument("--scored", type=Path, required=False,
                         help="posts_scored.parquet (D) or posts.parquet when --pseudo is set")
     parser.add_argument("--calendar", type=Path, required=True)

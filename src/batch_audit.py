@@ -13,7 +13,7 @@
     data_dir/raw/        announcements_raw.{parquet,csv}, news_raw.{parquet,csv}
     data_dir/processed/  bars.*, comment_panel.*
 
-Owner: 卢嘉伟（D） · 2026-12-20 · 补上 notebook 引用但仓库里缺的模块。
+Owner: 卢同学（D） · 2026-12-20 · 补上 notebook 引用但仓库里缺的模块。
 """
 
 from __future__ import annotations

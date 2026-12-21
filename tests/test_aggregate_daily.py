@@ -1,4 +1,4 @@
-"""Unit tests for 马泽文's daily sentiment aggregation."""
+"""Unit tests for 马同学's daily sentiment aggregation."""
 
 from __future__ import annotations
 

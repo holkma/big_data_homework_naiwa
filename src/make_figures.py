@@ -1,4 +1,4 @@
-"""Figures for section 5.2 and EDA (owner: 马泽文 / C).
+"""Figures for section 5.2 and EDA (owner: 马同学 / C).
 
 Generates the four mandatory before/after cleaning comparison figures plus
 two EDA figures under figures/fig_5_2_*.png, with conclusion-style captions

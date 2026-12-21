@@ -1,4 +1,4 @@
-"""Unit tests for 马泽文's cleaning pipeline."""
+"""Unit tests for 马同学's cleaning pipeline."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Title cleaning for Eastmoney guba posts (owner: 马泽文 / C).
+"""Title cleaning for Eastmoney guba posts (owner: 马同学 / C).
 
 Contract
 --------
@@ -530,7 +530,7 @@ def clean_file(
 
 
 def _main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Clean guba post titles (马泽文/C).")
+    parser = argparse.ArgumentParser(description="Clean guba post titles (马同学/C).")
     parser.add_argument("--raw", type=Path, default=RAW / "posts_raw.parquet")
     parser.add_argument("--calendar", type=Path, required=True,
                         help="parquet with a trade_date column, e.g. data/d2/trade_calendar.parquet")
