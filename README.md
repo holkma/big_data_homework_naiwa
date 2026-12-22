@@ -1,6 +1,6 @@
-﻿# 市场情绪调查 · 李同学B
+# 市场情绪调查 · 李同学B
 
-本次提交是李同学B的数据工程阶段成果。项目侧重点对应题面 **b. 数据收集与整理**，包括交易日对齐、数据源验证、股吧采集试跑、半年行情备选和模型文件交接示例。研究股票池与起止日期确认后填入 `config.py`。
+本项目侧重 **数据收集与整理**，研究沪深 60 只股票的次日收益方向。正式方案采用巨潮公告约 8 个月的事件窗口和新浪新闻约 4 周的情绪窗口。 [正式配置](model/config.py) · [D5 换源记录](report/D5完成度.md)
 
 | 文件 | 用途 |
 | --- | --- |
@@ -16,7 +16,21 @@
 | [数据字典](report/数据字典.md) | 样本缺失率与正式表字段契约 |
 | `report/第3章.md`、`report/第5.1节.md`、`report/第5.5节.md` | 报告初稿 |
 
-组内定稿时，还需要汇入清洗代码及前后对比、核心训练代码和带解释的评估指标，补齐参考资料章节（至少两篇论文或技术文档、两篇行业报告或新闻，并说明其对选模或清洗的影响），然后把完整 Notebook 与正式报告对应起来。正式三张数据表及全范围 D5 裁决仍待研究范围和来源确定。
+最终 Notebook 已汇入清洗、训练和评估。新闻发布时间复核与次日重新评估使用新目录，组内原始数据和过往指标可独立追溯。
+
+### 次日复核
+
+在 `model/` 下运行以下命令。列表页按 `股票代码_页码.html` 保存，`--from-html` 仅纳入有明确时分的记录。也可提供时间含时区、字段为 `url,title_raw,ts` 的核实 CSV。新采集可用 `python -m src.news --all --output-dir data/new_batch` 独立保存列表 HTML、日志与断点。代码按原链接和原题名核实，同一键出现多个候选时间时计入未核实。数据目录不入库。
+
+```powershell
+python -m src.recover_news_times data/source_batch/processed/posts_scored.parquet results/next_day_recheck/verified_sina_times.json data/recheck/posts_scored.parquet --from-manifest
+python -m src.recheck_next_day data/source_batch data/recheck/posts_scored.parquet data/recheck/next_day
+python -m src.backtest --model M3_all_lr --predictions data/recheck/next_day/sent_window/test_pred.parquet --output-dir data/recheck/next_day/backtest
+```
+
+组内同批数据包解到 `model/data/source_batch/`。时间清单记录需保留的行号、核实时间和原始打分表指纹，因此复算不依赖重新抓取。若本机只想查看正式结果，可直接运行 Notebook 读取已发布的表。
+
+每次使用新结果目录，保存恢复覆盖、时序切分及模型指标。交叉验证按整日分折，训练标签须在验证或测试段开始前可得。原始解析批次的统计只供对照。 [解析与验证记录](report/D5完成度.md)
 
 ## 本地运行
 
@@ -67,9 +81,9 @@ python -m venv .venv
 
 **主要结果**
 
-- 情绪分类器：宏 F1 **0.630**，平衡准确率 0.634，中性类 recall 0.604（没有塌陷）
-- 公告事件研究（8 个月，2,373 条公告 / 57 只，已剔除 13.6% 公司名错配）：**利空 45 条 → 次日超额收益 −0.773%，t = −2.17**（5% 显著）；利好 231 条 → +0.147%，t = 0.97（不显著）
-- 情绪预测（4 周，327 个股票日）：M3 AUC 0.638 vs 量价基线 0.630，宏 F1 0.443 vs 0.444，时序 CV 0.263 vs 0.323 → 情绪只有极弱排序信息，没有稳定增量
+- 情绪分类器：训练 12,456 条，测试去除 17 条与训练集相同的标题后保留 3,097 条，宏 F1 0.628，平衡准确率 0.633。
+- 公告事件研究：同一方向、股票和事件日合并后，38 个利空股票日的平均次日超额收益为 −0.723%，双侧 p = 0.0837。 [复核结果](model/results/next_day_recheck/event_study_stock_day.csv)
+- 新闻短窗中，M3 三分类宏平均 AUC 为 0.582，M2 为 0.583，宏 F1 分别为 0.408 与 0.393。短窗测试集只有 3 个交易日、43 个股票日，估计对日期划分与样本覆盖敏感，不足以确认新闻情绪有稳定增量。 [复核结果](model/results/next_day_recheck/summary.json)
 - 回测：测试集只有 3 个交易日，无统计意义，只作流程演示
 
 **设计调整（相对本 README 上面写的数据工程阶段）**
@@ -78,4 +92,4 @@ python -m venv .venv
 - 文本来源为 **巨潮公告 + 新浪个股新闻**；股吧只给几天（李同学B测第 6 页空，我们测第 10 页起返回 0 行），不做长历史
 - 详见 `model/README.md` 与 `model/RESULTS.md`（统稿唯一口径）
 
-**12-20 更正**：巨潮 `searchkey` 是模糊搜索，会混入别家公司公告（实测 13.6%）。已按 `sec_name` 核对过滤并重跑全部数字（利空 t 由 −1.96 变为 −2.17）。
+**12-20 更正**：巨潮 `searchkey` 是模糊搜索，会混入别家公司公告（实测 13.6%）。已按 `sec_name` 核对过滤；上面报告了按股票日合并的复核结果。

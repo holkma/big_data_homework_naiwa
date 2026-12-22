@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -30,21 +31,18 @@ METRICS = DATA_PROC / "metrics.csv"
 QUANTILE = 0.2
 
 
-def load_pred(model: str | None) -> tuple[pd.DataFrame, str]:
-    if not PRED.exists():
-        for alt in (PRED.with_suffix(".csv"),):
-            if alt.exists():
-                df = pd.read_csv(alt)
-                break
-        else:
-            raise SystemExit("缺 test_pred，先跑 python -m src.train")
-    else:
-        df = pd.read_parquet(PRED)
+def load_pred(model: str | None, path: Path = PRED) -> tuple[pd.DataFrame, str]:
+    if not path.exists() and path.suffix == ".parquet":
+        path = path.with_suffix(".csv")
+    if not path.exists():
+        raise SystemExit(f"缺少预测文件 {path}，先跑 python -m src.train")
+    df = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path, dtype={"symbol": str})
 
     df["trade_date"] = pd.to_datetime(df["trade_date"])
     if model is None:
-        if METRICS.exists():
-            m = pd.read_csv(METRICS).sort_values("macro_f1", ascending=False)
+        metrics = path.with_name(METRICS.name)
+        if metrics.exists():
+            m = pd.read_csv(metrics).sort_values("macro_f1", ascending=False)
             model = str(m.iloc[0]["model"])
         else:
             model = sorted(df["model"].unique())[-1]
@@ -78,7 +76,10 @@ def run(df: pd.DataFrame, long_only: bool = False) -> pd.DataFrame:
             "gross": ret, "cost": cost, "net": ret - cost,
         })
 
-    out = pd.DataFrame(rows).sort_values("trade_date").reset_index(drop=True)
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    out = out.sort_values("trade_date").reset_index(drop=True)
     out["nav"] = (1 + out["net"]).cumprod()
     out["nav_bh"] = (1 + df.groupby("trade_date", observed=True)["ret_1_fwd"].mean()
                      .reindex(out["trade_date"]).values).cumprod()
@@ -141,9 +142,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=None)
     ap.add_argument("--long-only", action="store_true")
+    ap.add_argument("--predictions", type=Path, default=PRED, help="要回测的测试集预测文件")
+    ap.add_argument("--output-dir", type=Path, help="另存本次净值表和图表")
     args = ap.parse_args()
 
-    df, model = load_pred(args.model)
+    df, model = load_pred(args.model, args.predictions)
     print(f"模型 {model}，{len(df):,} 条预测，{df['trade_date'].nunique()} 个交易日")
 
     bt = run(df, long_only=args.long_only)
@@ -155,16 +158,17 @@ def main():
         print(f"  {k:<12} {v}")
 
     suffix = f"{model}{'_longonly' if args.long_only else ''}"
-    out = DATA_PROC / f"backtest_{suffix}.csv"
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+    out = (args.output_dir or DATA_PROC) / f"backtest_{suffix}.csv"
     bt.to_csv(out, index=False, encoding="utf-8-sig")
     print(f"\n净值已保存：{out}")
     try:
-        plot(bt, suffix, FIGURES / f"fig_5_4_backtest_{suffix}.png")
+        plot(bt, suffix, (args.output_dir or FIGURES) / f"fig_5_4_backtest_{suffix}.png")
     except ImportError:
         print("[warn] 没装 matplotlib，跳过绘图：pip install matplotlib")
 
-    print("\n注意：测试集只有约 4 周（20 个交易日），"
-          "回测结果的统计意义有限，报告里必须写明这一点。")
+    print(f"\n测试集 {df['trade_date'].nunique()} 个交易日，实际满足回测条件的有 {len(bt)} 日。")
 
 
 if __name__ == "__main__":

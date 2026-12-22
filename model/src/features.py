@@ -49,7 +49,7 @@ FEATURE_COLS = [
 
 # 绝对不许出现在特征里的列（出现即泄漏）
 LEAK_BLACKLIST = ["y_next", "y_next5", "close", "open", "high", "low",
-                  "ret_1_fwd", "pct_chg"]
+                  "ret_1_fwd", "ret_5_fwd", "pct_chg"]
 
 
 # ---------------------------------------------------------------- 读数据
@@ -188,8 +188,8 @@ def build_labels(bars: pd.DataFrame) -> pd.DataFrame:
         dtype=pd.Int64Dtype(),
     )
 
-    # 最后一行没有 t+1，标签置空
-    b.loc[by.cumcount(ascending=False) == 0, ["y_next", "y_next5"]] = pd.NA
+    b.loc[b["ret_1_fwd"].isna(), "y_next"] = pd.NA
+    b.loc[b["ret_5_fwd"].isna(), "y_next5"] = pd.NA
     return b
 
 
@@ -355,14 +355,18 @@ def check_causality(bars, posts, comment, ann=None, cuts: int = 3, verbose: bool
         if verbose:
             print("因果自检：样本不足 30 天，跳过")
         return []
-    picks = [dates[int(len(dates) * r)] for r in (0.4, 0.6, 0.8)][:cuts]
+    news_days = full.loc[full["sent_mean"].notna(), "trade_date"].unique()
+    picks = [dates[int(len(dates) * r)] for r in (0.4, 0.6, 0.8)]
+    if len(news_days):
+        picks[-1] = sorted(news_days)[len(news_days) // 2]
 
-    for cut in picks:
+    for cut in picks[:cuts]:
         b2 = bars[pd.to_datetime(bars["trade_date"]) <= cut]
-        p2 = posts[pd.to_datetime(posts["ts"]).dt.tz_localize(None) <= pd.Timestamp(cut)]
+        cutoff = pd.Timestamp(cut, tz=TZ) + pd.Timedelta(hours=15)
+        p2 = posts[pd.to_datetime(posts["ts"], utc=True) < cutoff]
         a2 = None
         if ann is not None and not ann.empty:
-            a2 = ann[pd.to_datetime(ann["ts"]).dt.tz_localize(None) <= pd.Timestamp(cut)]
+            a2 = ann[pd.to_datetime(ann["ts"], utc=True) < cutoff.normalize()]
         truncated = build_panel(p2, b2, comment, a2)
 
         cols = [c for c in FEATURE_COLS if c in truncated.columns and c in full.columns]
@@ -370,8 +374,9 @@ def check_causality(bars, posts, comment, ann=None, cuts: int = 3, verbose: bool
         b = full[full["trade_date"] == pd.Timestamp(cut)][["symbol"] + cols]
         m = a.merge(b, on="symbol", suffixes=("_trunc", "_full"))
         for c in cols:
-            diff = (m[f"{c}_trunc"] - m[f"{c}_full"]).abs()
-            if diff.notna().any() and (diff > 1e-8).any():
+            truncated_value = m[f"{c}_trunc"]
+            full_value = m[f"{c}_full"]
+            if (truncated_value.isna() != full_value.isna()).any() or ((truncated_value - full_value).abs() > 1e-8).any():
                 problems.append(f"{pd.Timestamp(cut).date()} 的 {c} 在截断后发生变化 → 用了未来信息")
                 break
 
@@ -440,8 +445,9 @@ def main():
         print("\n>>> 故意埋一个未来函数：把 t+1 的收益当特征 ret_5")
         panel["ret_5"] = pd.to_numeric(panel["ret_1_fwd"], errors="coerce")
 
-    check_no_leakage(panel)
-    check_causality(bars, posts, comment, ann)
+    problems = check_no_leakage(panel) + check_causality(bars, posts, comment, ann)
+    if problems:
+        raise SystemExit("特征泄漏自检未通过")
 
     if args.demo:
         print("\n（演示模式，不写文件）")

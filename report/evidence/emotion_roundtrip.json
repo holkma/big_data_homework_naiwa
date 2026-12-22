@@ -1,9 +1,9 @@
 {
   "metrics": {
     "n_train": 12456,
-    "n_test": 3114,
-    "macro_f1": 0.6296,
-    "balanced_accuracy": 0.634
+    "n_test": 3097,
+    "macro_f1": 0.6284,
+    "balanced_accuracy": 0.6328
   },
   "match": true,
   "demo": [

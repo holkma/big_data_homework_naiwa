@@ -170,6 +170,11 @@ def train(df: pd.DataFrame, verbose: bool = True):
     X_train, X_test, y_train, y_test = train_test_split(
         df["text"], df["y"], test_size=0.2, random_state=SEED, stratify=df["y"]
     )
+    n_test_before_filter = len(X_test)
+    unique_to_test = ~X_test.isin(X_train)
+    X_test, y_test = X_test[unique_to_test], y_test[unique_to_test]
+    if y_test.nunique() < 2:
+        raise ValueError("剔除与训练集重复的标题后，测试集类别不足")
     pipe = build_pipeline()
     pipe.fit(X_train, y_train)
 
@@ -180,6 +185,7 @@ def train(df: pd.DataFrame, verbose: bool = True):
 
     if verbose:
         print(f"\n=== 情绪分类器 ===")
+        print(f"测试集排除 {n_test_before_filter - len(X_test):,} 条与训练集相同的标题")
         print(f"宏平均 F1 = {macro_f1:.4f}   平衡准确率 = {bal_acc:.4f}")
         print("\n分类报告：")
         print(classification_report(y_test, pred, labels=[0, 1, 2],
@@ -197,6 +203,8 @@ def train(df: pd.DataFrame, verbose: bool = True):
         "balanced_accuracy": round(float(bal_acc), 4),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
+        "n_test_before_filter": n_test_before_filter,
+        "n_test_excluded_overlap": n_test_before_filter - len(X_test),
         "confusion_matrix": cm.tolist(),
     }
     return pipe, metrics
