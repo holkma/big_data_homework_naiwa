@@ -1,10 +1,11 @@
 # 数据事实卡（统稿唯一口径）
 
 > 当前次日评估使用逐条核实的新闻与按日期切分的训练结果。 [复核汇总](results/next_day_recheck/summary.json) · [新闻短窗](results/next_day_recheck/metrics_sent_window.csv) · [全窗口](results/next_day_recheck/metrics_full_window.csv)
+> 情绪分类器按排除重复标题后的测试集报告指标。公告统计另提供按股票日合并的结果。 [分类器指标](models/metrics_emotion.json) · [公告复核](results/next_day_recheck/event_study_stock_day.csv)
 > 下文记录旧批次发布结果。
 > **口径提示。** 这份文件保留小组发布批次及公告公司名核对结果。新闻情绪指标来自旧时间解析和旧交叉验证。次日复核使用已独立核实时间的子样本并按交易日分折，分别记录在新结果目录。
 
-> **报告、PPT、答辩里出现的每一个数字，都必须来自这张表。**
+> 对照旧版时使用下文所列数字。
 > 最后更新：2026-12-20（公告公司名错配修复后重跑，数字已全部更新）。
 > 对应产出：`code/data/processed/`、`code/figures/`、`code/models/`
 

@@ -137,6 +137,18 @@ def summarize(df: pd.DataFrame, by: str, col: str) -> pd.DataFrame:
     return out.sort_values("均值(%)", ascending=False)
 
 
+def summarize_stock_days(ev: pd.DataFrame, col: str) -> pd.DataFrame:
+    """每个方向内，同一股票和事件日只计一次，核对结论对计数单位的敏感性。"""
+    from scipy.stats import t
+
+    stock_days = ev.dropna(subset=[col]).drop_duplicates(["event_dir", "symbol", "event_date"]).copy()
+    stock_days["方向"] = stock_days["event_dir"].map({1: "利好", 0: "中性", -1: "利空"})
+    out = summarize(stock_days, "方向", col)
+    grouped = stock_days.groupby("方向", observed=True)[col]
+    out["双侧 p 值"] = (2 * t.sf(grouped.apply(tstat).abs().reindex(out.index), out["样本数"] - 1)).round(4)
+    return out
+
+
 def run(ann, bars, horizon=1, same_day=False):
     # 先核对公司名：searchkey 模糊匹配会混入别家公司的公告（实测约 18%）
     from src.announce import filter_matched
@@ -156,6 +168,10 @@ def run(ann, bars, horizon=1, same_day=False):
     print("\n=== 按方向分组 ===")
     ev["方向"] = ev["event_dir"].map({1: "利好", 0: "中性", -1: "利空"})
     print(summarize(ev, "方向", col).to_string())
+    by_stock_day = summarize_stock_days(ev, col)
+    print("\n=== 同一方向按股票和事件日合并 ===")
+    print(by_stock_day.to_string())
+    by_stock_day.to_csv(DATA_PROC / f"event_study_stock_day_h{horizon}.csv", encoding="utf-8-sig")
 
     print("\n=== 按事件类型分组（只列样本数 ≥ 10 的）===")
     type_cols = [c for c in ev.columns if c.startswith(("good_", "bad_"))]

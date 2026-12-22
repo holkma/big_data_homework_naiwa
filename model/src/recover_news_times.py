@@ -1,6 +1,7 @@
 """回填同批打分表的发布时间，并输出按链接核实的子样本。"""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,6 +9,30 @@ import pandas as pd
 
 from config import SENT_END, SENT_START, TZ
 from src.news import parse_page
+
+
+def apply_time_manifest(scored_path: Path, manifest_path: Path) -> tuple[pd.DataFrame, dict]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if hashlib.sha256(scored_path.read_bytes()).hexdigest() != manifest["source_sha256"]:
+        raise ValueError("打分表与时间清单的原始批次不一致")
+    scores = pd.read_parquet(scored_path)
+    updates = pd.DataFrame(manifest["verified_rows"], columns=["row", "timestamp"])
+    if (updates.empty or not pd.api.types.is_integer_dtype(updates["row"])
+            or updates["row"].duplicated().any() or not updates["row"].between(0, len(scores) - 1).all()):
+        raise ValueError("时间清单的原始行号无效")
+    hits = scores.iloc[updates["row"].to_numpy()].reset_index(drop=True)
+    corrected = pd.to_datetime(updates["timestamp"], unit="s", utc=True).dt.tz_convert(TZ)
+    start = pd.Timestamp(SENT_START, tz=TZ)
+    end = pd.Timestamp(SENT_END, tz=TZ) + pd.Timedelta(days=1)
+    if not (corrected.ge(start) & corrected.lt(end)).all():
+        raise ValueError("时间清单包含窗口之外的发布时间")
+    before = pd.to_datetime(hits["ts"], format="mixed", utc=True).dt.tz_convert(TZ)
+    changed = int(before.ne(corrected).sum())
+    hits["ts"] = corrected
+    hits["ts_guess"] = False
+    return hits, {"batch_rows": len(scores), "verified_rows": len(hits),
+                  "unverified_rows": len(scores) - len(hits), "changed_timestamps": changed,
+                  "symbols": int(hits["symbol"].nunique())}
 
 
 def read_observations(directory: Path, from_html: bool) -> pd.DataFrame:
@@ -56,17 +81,22 @@ def recover_times(scored: pd.DataFrame, observed: pd.DataFrame) -> tuple[pd.Data
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scored", type=Path)
-    parser.add_argument("observations", type=Path, help="保存独立核实的 CSV 或列表页 HTML 的目录")
+    parser.add_argument("observations", type=Path, help="核实记录目录或已归档的时间清单")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--from-html", action="store_true", help="解析以 股票代码_页码.html 命名的列表快照")
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--from-html", action="store_true", help="解析以 股票代码_页码.html 命名的列表快照")
+    sources.add_argument("--from-manifest", action="store_true", help="使用带原始批次指纹的时间清单")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("请使用新输出路径，以保留原始批次")
     try:
-        observed = read_observations(args.observations, args.from_html)
-    except ValueError as exc:
+        if args.from_manifest:
+            verified, summary = apply_time_manifest(args.scored, args.observations)
+        else:
+            observed = read_observations(args.observations, args.from_html)
+            verified, summary = recover_times(pd.read_parquet(args.scored), observed)
+    except (ValueError, OSError) as exc:
         parser.error(f"未读到有效观察记录：{exc}")
-    verified, summary = recover_times(pd.read_parquet(args.scored), observed)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     verified.to_parquet(args.output, index=False)
     print(json.dumps(summary, ensure_ascii=False))

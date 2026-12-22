@@ -1,10 +1,15 @@
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 import pandas as pd
 
 from src import news
-from src.recover_news_times import recover_times
+from src.event_study import summarize_stock_days
+from src.recover_news_times import apply_time_manifest, recover_times
 from src.train import date_cv_splits
 
 
@@ -62,3 +67,30 @@ class NextDayEvaluationTests(unittest.TestCase):
         self.assertEqual(verified.url.tolist(), ["a"])
         self.assertEqual(stats["changed_timestamps"], 1)
         self.assertEqual(stats["unverified_rows"], 2)
+
+    def test_manifest_checks_source_before_updating_selected_rows(self):
+        original = pd.DataFrame({"symbol": ["000001", "600519"],
+                                 "ts": ["2026-12-10T09:00:00+08:00"] * 2})
+        corrected = pd.Timestamp("2026-12-11T14:05:00+08:00")
+        with TemporaryDirectory() as workspace:
+            scored = Path(workspace) / "scored.parquet"
+            manifest = Path(workspace) / "times.json"
+            original.to_parquet(scored, index=False)
+            manifest.write_text(json.dumps({"source_sha256": hashlib.sha256(scored.read_bytes()).hexdigest(),
+                                            "verified_rows": [[1, int(corrected.timestamp())]]}), encoding="utf-8")
+            restored, stats = apply_time_manifest(scored, manifest)
+            self.assertEqual(restored["symbol"].tolist(), ["600519"])
+            self.assertEqual(restored["ts"].tolist(), [corrected])
+            self.assertEqual(stats["unverified_rows"], 1)
+            original.iloc[::-1].to_parquet(scored, index=False)
+            with self.assertRaisesRegex(ValueError, "原始批次不一致"):
+                apply_time_manifest(scored, manifest)
+
+    def test_event_counts_same_direction_stock_and_date_once(self):
+        events = pd.DataFrame({"event_dir": [-1, -1, -1, -1],
+                               "symbol": ["000001", "000001", "000001", "600519"],
+                               "event_date": pd.to_datetime(["2026-12-01", "2026-12-01", "2026-12-02", "2026-12-02"]),
+                               "ex_1": [-0.03, -0.03, -0.02, 0.02]})
+        result = summarize_stock_days(events, "ex_1")
+        self.assertEqual(result.loc["利空", "样本数"], 3)
+        self.assertAlmostEqual(result.loc["利空", "均值(%)"], -1.0)
